@@ -245,8 +245,10 @@ async def test_member_create_ignores_client_supplied_privileged_fields(
 @pytest.mark.asyncio
 async def test_user_cannot_access_another_organizations_gym(
     client,
+    create_gym,
     other_tenant_gym_id,
 ):
+    await create_gym("Current Tenant Gym")
     response = await client.get(f"/gyms/{other_tenant_gym_id}")
 
     assert response.status_code == 404
@@ -255,8 +257,10 @@ async def test_user_cannot_access_another_organizations_gym(
 @pytest.mark.asyncio
 async def test_user_cannot_list_members_of_another_organizations_gym(
     client,
+    create_gym,
     other_tenant_gym_id,
 ):
+    await create_gym("Current Tenant Gym")
     response = await client.get(
         f"/gyms/{other_tenant_gym_id}/members/"
     )

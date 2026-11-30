@@ -213,3 +213,56 @@ async def test_delete_nonexistent_member(client, create_gym):
     )
 
     assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_member_create_ignores_client_supplied_privileged_fields(
+    client,
+    create_gym,
+    other_tenant_gym_id,
+):
+    gym_response = await create_gym("Trusted Route Gym")
+    gym_id = gym_response.json()["data"]["id"]
+
+    response = await client.post(
+        f"/gyms/{gym_id}/members/",
+        json={
+            "name": "Mass Assignment Probe",
+            "age": 25,
+            "gym_id": other_tenant_gym_id,
+            "organization_id": 999999,
+            "role": "admin",
+            "is_admin": True,
+        },
+    )
+
+    assert response.status_code == 201
+    created = response.json()["data"]
+    assert created["gym_id"] == gym_id
+    assert created["name"] == "Mass Assignment Probe"
+
+
+@pytest.mark.asyncio
+async def test_user_cannot_access_another_organizations_gym(
+    client,
+    create_gym,
+    other_tenant_gym_id,
+):
+    await create_gym("Current Tenant Gym")
+    response = await client.get(f"/gyms/{other_tenant_gym_id}")
+
+    assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_user_cannot_list_members_of_another_organizations_gym(
+    client,
+    create_gym,
+    other_tenant_gym_id,
+):
+    await create_gym("Current Tenant Gym")
+    response = await client.get(
+        f"/gyms/{other_tenant_gym_id}/members/"
+    )
+
+    assert response.status_code == 404

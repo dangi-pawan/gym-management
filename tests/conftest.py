@@ -165,3 +165,35 @@ async def invite_employee(client, organization_id, monkeypatch):
         return response, accepted
 
     return _invite
+
+
+@pytest_asyncio.fixture
+async def other_tenant_gym_id(db_connection):
+    """Create a gym owned by a different organization for tenant-isolation tests."""
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+    from app.features.gyms.models import Gym
+
+    TestSessionLocal = async_sessionmaker(
+        bind=db_connection,
+        class_=AsyncSession,
+        expire_on_commit=False,
+        autoflush=False,
+        join_transaction_mode="create_savepoint",
+    )
+
+    async with TestSessionLocal() as session:
+        organization = Organization(
+            name="Other Test Organization",
+            slug="other-test-organization",
+        )
+        session.add(organization)
+        await session.flush()
+
+        gym = Gym(
+            name="Other Tenant Gym",
+            organization_id=organization.id,
+        )
+        session.add(gym)
+        await session.commit()
+        return gym.id

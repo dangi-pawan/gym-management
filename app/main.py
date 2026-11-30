@@ -1,9 +1,9 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi import FastAPI, Depends, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
-from prometheus_client import make_asgi_app
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from redis.exceptions import RedisError
@@ -87,9 +87,13 @@ app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(Exception, unexpected_exception_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)
 
-# Prometheus scrapes this ASGI application. Scrape requests are excluded
-# from application request metrics by PrometheusMetricsMiddleware.
-app.mount("/metrics", make_asgi_app())
+@app.get("/metrics", include_in_schema=False)
+async def metrics():
+    """Expose application metrics in Prometheus text format."""
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST,
+    )
 
 
 @app.get("/")
